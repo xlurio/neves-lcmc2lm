@@ -87,9 +87,9 @@ void initialize_database_schema()
         "FOREIGN KEY(LOGOGRAM_ID) REFERENCES MCC2LM_LOGOGRAM(ID));";
     const std::string create_ngram_table_query =
         "CREATE TABLE IF NOT EXISTS MCC2LM_NGRAM("
-        "ID INTEGER PRIMARY KEY," // hash
-        "VALUE TEXT,"             // Raw n-gram
-        "N_WORDS INTEGER,"        // 3 for 3-grams and 4 for 4-grams
+        "ID INTEGER PRIMARY KEY,"
+        "VALUE TEXT,"
+        "N_WORDS INTEGER,"
         "OCCURRENCIES INTEGER);";
     const std::string create_word_ngram_map_table_query =
         "CREATE TABLE IF NOT EXISTS MCC2LM_WORD_NGRAM_MAP("
