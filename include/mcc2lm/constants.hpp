@@ -8,9 +8,7 @@
 namespace mcc2lm
 {
     inline const std::string LCMC_BASEDIR = "assets/Lcmc/data/character";
-    inline const std::string UNIHAN_RADICAL_STROKE_COUNTS_PATH = "assets/Unihan/Unihan_RadicalStrokeCounts.txt";
-    inline const std::string UNIHAN_DICTIONARY_LIKE_DATA_PATH = "assets/Unihan/Unihan_DictionaryLikeData.txt";
-    inline const std::string UNIHAN_READINGS_PATH = "assets/Unihan/Unihan_Readings.txt";
+    inline const std::string MAKEMEAHANZI_DICTIONARY_PATH = "assets/makemeahanzi/dictionary.txt";
 
     inline const std::array<std::string, 15> LCMC_FILENAMES = {
         "LCMC_A.XML",

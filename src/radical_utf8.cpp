@@ -56,30 +56,6 @@ namespace mcc2lm
             throw ParserException("[get_radicals_from_logogram] Invalid Unicode codepoint value");
         }
 
-        bool parse_unihan_codepoint(const std::string &raw, std::uint32_t &result)
-        {
-            if (!starts_with(raw, "U+"))
-            {
-                return false;
-            }
-
-            const std::string hex = raw.substr(2);
-            if (hex.empty())
-            {
-                return false;
-            }
-
-            std::size_t parsed = 0;
-            const unsigned long value = std::stoul(hex, &parsed, 16);
-            if (parsed != hex.size())
-            {
-                return false;
-            }
-
-            result = static_cast<std::uint32_t>(value);
-            return true;
-        }
-
         bool decode_utf8_single_codepoint(const std::string &value, std::uint32_t &result)
         {
             if (value.empty())
@@ -141,11 +117,6 @@ namespace mcc2lm
 
             result = codepoint;
             return true;
-        }
-
-        bool is_kangxi_radical_codepoint(std::uint32_t codepoint)
-        {
-            return codepoint >= 0x2F00U && codepoint <= 0x2FD5U;
         }
     }
 }

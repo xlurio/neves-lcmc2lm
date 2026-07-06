@@ -1,6 +1,5 @@
 #include "radical_helpers.hpp"
 
-#include <cstdint>
 #include <string>
 #include <vector>
 
@@ -20,14 +19,29 @@ namespace mcc2lm
 
         if (it == index.end())
         {
-            logger.Debug("No Unihan radical mapping found");
+            logger.Debug("No dictionary radical mapping found");
             return {};
         }
 
-        return it->second;
+        const detail::MetadataIndex &metadata_index = detail::get_metadata_index();
+        std::vector<std::string> filtered;
+        for (const std::string &radical_value : it->second)
+        {
+            const detail::MetadataIndex::const_iterator metadata_it = metadata_index.find(radical_value);
+            if (metadata_it == metadata_index.end() ||
+                metadata_it->second.pinyin.empty() ||
+                metadata_it->second.meaning.empty())
+            {
+                continue;
+            }
+
+            filtered.push_back(radical_value);
+        }
+
+        return filtered;
     }
 
-    CharacterMetadata get_unihan_metadata(const std::string &logogram_value)
+    CharacterMetadata get_character_metadata(const std::string &logogram_value)
     {
         if (logogram_value.empty())
         {
@@ -36,60 +50,11 @@ namespace mcc2lm
 
         const detail::MetadataIndex &index = detail::get_metadata_index();
         const detail::MetadataIndex::const_iterator it = index.find(logogram_value);
-
-        CharacterMetadata metadata = CharacterMetadata{"", ""};
-
-        if (it != index.end())
+        if (it == index.end())
         {
-            metadata = it->second;
+            return CharacterMetadata{"", ""};
         }
 
-        std::uint32_t codepoint = 0;
-        if (!detail::decode_utf8_single_codepoint(logogram_value, codepoint) ||
-            !detail::is_kangxi_radical_codepoint(codepoint) ||
-            (!metadata.pinyin.empty() && !metadata.meaning.empty()))
-        {
-            return metadata;
-        }
-
-        const auto merge_from_base_character = [&index, &metadata](const std::string &base_character)
-        {
-            const detail::MetadataIndex::const_iterator base_metadata_it = index.find(base_character);
-            if (base_metadata_it == index.end())
-            {
-                return;
-            }
-
-            if (metadata.pinyin.empty())
-            {
-                metadata.pinyin = base_metadata_it->second.pinyin;
-            }
-
-            if (metadata.meaning.empty())
-            {
-                metadata.meaning = base_metadata_it->second.meaning;
-            }
-        };
-
-        const detail::RadicalFallbackIndex &fallback_index = detail::get_kangxi_fallback_index();
-        const detail::RadicalFallbackIndex::const_iterator fallback_it = fallback_index.find(logogram_value);
-        if (fallback_it != fallback_index.end())
-        {
-            merge_from_base_character(fallback_it->second);
-        }
-
-        if (!metadata.pinyin.empty() && !metadata.meaning.empty())
-        {
-            return metadata;
-        }
-
-        const detail::RadicalFallbackIndex &metadata_fallback_index = detail::get_radical_metadata_fallback_index();
-        const detail::RadicalFallbackIndex::const_iterator metadata_fallback_it = metadata_fallback_index.find(logogram_value);
-        if (metadata_fallback_it != metadata_fallback_index.end())
-        {
-            merge_from_base_character(metadata_fallback_it->second);
-        }
-
-        return metadata;
+        return it->second;
     }
 }

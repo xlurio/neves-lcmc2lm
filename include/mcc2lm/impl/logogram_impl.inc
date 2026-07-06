@@ -89,7 +89,7 @@ Logogram::Logogram(std::string value) : value(value)
 {
     Logger logger("Logogram(" + value + ")");
 
-    const CharacterMetadata metadata = get_unihan_metadata(value);
+    const CharacterMetadata metadata = get_character_metadata(value);
     pinyin = metadata.pinyin;
     meaning = metadata.meaning;
 

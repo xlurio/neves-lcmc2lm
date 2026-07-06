@@ -17,7 +17,7 @@ namespace mcc2lm
     };
 
     std::vector<std::string> get_radicals_from_logogram(std::string logogram_value);
-    CharacterMetadata get_unihan_metadata(const std::string &logogram_value);
+    CharacterMetadata get_character_metadata(const std::string &logogram_value);
 
     class Radical
     {
@@ -146,7 +146,7 @@ namespace mcc2lm
         Radical operator*() const
         {
             const std::string radical_value = raw_radicals.at(curr_idx);
-            const CharacterMetadata metadata = get_unihan_metadata(radical_value);
+            const CharacterMetadata metadata = get_character_metadata(radical_value);
             return Radical(radical_value, metadata.pinyin, metadata.meaning);
         }
 

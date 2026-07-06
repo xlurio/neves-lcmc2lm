@@ -1,7 +1,6 @@
 #include "radical_helpers.hpp"
 
 #include <fstream>
-#include <sstream>
 #include <string>
 
 #include <mcc2lm/constants.hpp>
@@ -12,16 +11,16 @@ namespace mcc2lm
 {
     namespace detail
     {
-        void load_unihan_radicals(RadicalIndex &index)
+        void load_makemeahanzi_radicals(RadicalIndex &index)
         {
-            Logger logger("get_radicals_from_logogram::load_unihan_radicals");
+            Logger logger("get_radicals_from_logogram::load_makemeahanzi_radicals");
 
-            std::ifstream infile(UNIHAN_RADICAL_STROKE_COUNTS_PATH);
+            std::ifstream infile(MAKEMEAHANZI_DICTIONARY_PATH);
             if (!infile.is_open())
             {
                 throw ParserException(
-                    "[get_radicals_from_logogram] Failed to open Unihan file: " +
-                    UNIHAN_RADICAL_STROKE_COUNTS_PATH);
+                    "[get_radicals_from_logogram] Failed to open makemeahanzi dictionary file: " +
+                    MAKEMEAHANZI_DICTIONARY_PATH);
             }
 
             std::size_t row_count = 0;
@@ -30,43 +29,36 @@ namespace mcc2lm
             std::string line;
             while (std::getline(infile, line))
             {
-                if (line.empty() || starts_with(line, "#"))
+                if (line.empty())
                 {
                     continue;
                 }
 
-                const std::vector<std::string> fields = split_tab_fields(line);
-                if (fields.size() < 3)
+                std::string character;
+                if (!extract_json_string_field(line, "character", character) || character.empty())
                 {
                     continue;
                 }
 
-                std::uint32_t codepoint = 0;
-                if (!parse_unihan_codepoint(fields[0], codepoint))
+                std::string decomposition;
+                if (!extract_json_string_field(line, "decomposition", decomposition))
                 {
                     continue;
                 }
 
-                const std::string logogram = codepoint_to_utf8(codepoint);
-                std::istringstream data_tokens(fields[2]);
-                std::string token;
+                if (is_unknown_decomposition(decomposition))
+                {
+                    ++row_count;
+                    continue;
+                }
+
+                const std::vector<std::string> components = decomposition_to_components(decomposition);
                 bool mapped_this_row = false;
 
-                while (data_tokens >> token)
+                std::vector<std::string> &radicals = index[character];
+                for (const std::string &component : components)
                 {
-                    int radical_number = 0;
-                    if (!parse_radical_number(token, radical_number))
-                    {
-                        continue;
-                    }
-
-                    const std::string radical = kangxi_radical_from_number(radical_number);
-                    if (radical.empty())
-                    {
-                        continue;
-                    }
-
-                    if (append_unique(index[logogram], radical))
+                    if (append_unique(radicals, component))
                     {
                         mapped_this_row = true;
                     }
@@ -79,91 +71,74 @@ namespace mcc2lm
                 }
             }
 
-            logger.Info("Loaded Unihan radical index with {} mapped logograms ({} rows scanned)", mapped_count, row_count);
+            logger.Info("Loaded makemeahanzi radical index with {} mapped logograms ({} rows scanned)", mapped_count, row_count);
         }
 
-        void load_unihan_metadata(MetadataIndex &index)
+        void load_makemeahanzi_metadata(MetadataIndex &index)
         {
-            Logger logger("get_unihan_metadata::load_unihan_metadata");
+            Logger logger("get_character_metadata::load_makemeahanzi_metadata");
 
-            std::ifstream infile(UNIHAN_READINGS_PATH);
+            std::ifstream infile(MAKEMEAHANZI_DICTIONARY_PATH);
             if (!infile.is_open())
             {
                 throw ParserException(
-                    "[get_unihan_metadata] Failed to open Unihan file: " +
-                    UNIHAN_READINGS_PATH);
+                    "[get_character_metadata] Failed to open makemeahanzi dictionary file: " +
+                    MAKEMEAHANZI_DICTIONARY_PATH);
             }
 
-            MetadataAccumulator pinyin_values;
-            MetadataAccumulator meaning_values;
             std::size_t row_count = 0;
+            std::size_t with_pinyin = 0;
+            std::size_t with_meaning = 0;
 
             std::string line;
             while (std::getline(infile, line))
             {
-                if (line.empty() || starts_with(line, "#"))
+                if (line.empty())
                 {
                     continue;
                 }
 
-                const std::vector<std::string> fields = split_tab_fields(line);
-                if (fields.size() < 3)
+                std::string character;
+                if (!extract_json_string_field(line, "character", character) || character.empty())
                 {
                     continue;
                 }
 
-                std::uint32_t codepoint = 0;
-                if (!parse_unihan_codepoint(fields[0], codepoint))
+                std::string pinyin;
+                std::string meaning;
+                const bool has_pinyin = extract_json_first_array_string(line, "pinyin", pinyin) && !pinyin.empty();
+                const bool has_meaning = extract_json_string_field(line, "definition", meaning) && !meaning.empty();
+
+                if (!has_pinyin && !has_meaning)
                 {
+                    ++row_count;
                     continue;
                 }
 
-                const std::string character = codepoint_to_utf8(codepoint);
-                const std::string &property_name = fields[1];
-                const std::string &property_value = fields[2];
-
-                if (property_value.empty())
+                CharacterMetadata &metadata = index[character];
+                if (has_pinyin)
                 {
-                    continue;
+                    metadata.pinyin = pinyin;
+                }
+                if (!metadata.pinyin.empty())
+                {
+                    ++with_pinyin;
                 }
 
-                if (property_name == "kMandarin")
+                if (has_meaning)
                 {
-                    append_unique(pinyin_values[character], property_value);
+                    metadata.meaning = meaning;
                 }
-                else if (property_name == "kDefinition")
+                if (!metadata.meaning.empty())
                 {
-                    append_unique(meaning_values[character], property_value);
+                    ++with_meaning;
                 }
 
                 ++row_count;
             }
 
-            std::size_t with_pinyin = 0;
-            std::size_t with_meaning = 0;
-
-            for (const auto &entry : pinyin_values)
-            {
-                CharacterMetadata &metadata = index[entry.first];
-                metadata.pinyin = join_values(entry.second);
-                if (!metadata.pinyin.empty())
-                {
-                    ++with_pinyin;
-                }
-            }
-
-            for (const auto &entry : meaning_values)
-            {
-                CharacterMetadata &metadata = index[entry.first];
-                metadata.meaning = join_values(entry.second);
-                if (!metadata.meaning.empty())
-                {
-                    ++with_meaning;
-                }
-            }
-
             logger.Info(
-                "Loaded Unihan metadata index (rows scanned: {}, pinyin entries: {}, meaning entries: {})",
+                "Loaded makemeahanzi metadata index (rows scanned: {}, pinyin entries: {}, meaning entries: {})",
                 row_count,
                 with_pinyin,
                 with_meaning);

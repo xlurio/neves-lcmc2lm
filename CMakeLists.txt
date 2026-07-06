@@ -17,12 +17,11 @@ add_executable(
     src/radical.cpp
     src/radical_utf8.cpp
     src/radical_parse.cpp
+    src/radical_json.cpp
     src/radical_load.cpp
     src/radical_load_radicals.cpp
     src/radical_load_fallback.cpp
     src/radical_api.cpp
-    src/radical_load_radicals.cpp
-    src/radical_load_fallback.cpp
     include/mcc2lm/ngram.hpp)
 
 target_include_directories(mcc2lm PUBLIC include)
