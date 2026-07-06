@@ -2,10 +2,17 @@ inline std::vector<mcc2lm::Ngram> extract_ngrams_from_sentence(const std::vector
 {
     std::vector<mcc2lm::Ngram> ngrams;
 
-    // Extract 3-grams and 4-grams from ordered word sequence
+    if (words.size() >= 2)
+    {
+        for (size_t i = 0; i <= words.size() - 2; ++i)
+        {
+            std::vector<mcc2lm::Word> window(words.begin() + i, words.begin() + i + 2);
+            ngrams.emplace_back(window, 2);
+        }
+    }
+    
     if (words.size() >= 3)
     {
-        // Extract 3-grams
         for (size_t i = 0; i <= words.size() - 3; ++i)
         {
             std::vector<mcc2lm::Word> window(words.begin() + i, words.begin() + i + 3);
@@ -15,7 +22,6 @@ inline std::vector<mcc2lm::Ngram> extract_ngrams_from_sentence(const std::vector
 
     if (words.size() >= 4)
     {
-        // Extract 4-grams
         for (size_t i = 0; i <= words.size() - 4; ++i)
         {
             std::vector<mcc2lm::Word> window(words.begin() + i, words.begin() + i + 4);
@@ -25,6 +31,7 @@ inline std::vector<mcc2lm::Ngram> extract_ngrams_from_sentence(const std::vector
 
     return ngrams;
 }
+
 void Ngram::Save(sqlite3 *db)
 {
     Logger logger("Ngram('" + value + "')::Save");
@@ -108,6 +115,7 @@ void Ngram::Save(sqlite3 *db)
 
     logger.Debug("Saved");
 }
+
 int Ngram::hash_from_value() const
 {
     const std::size_t raw_hash = std::hash<std::string>{}(value);
@@ -166,5 +174,5 @@ int Ngram::get_n_words() const
 
 bool Ngram::ShouldPersist() const
 {
-    return n_words == 3 || n_words == 4;
+    return n_words == 2 || n_words == 3 || n_words == 4;
 }
